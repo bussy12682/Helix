@@ -734,7 +734,7 @@ export type SystemHealth = {
   environment: string;
   storage: string;
   ai: {
-    mode: "live" | "mock";
+    mode: "live" | "mock" | "unconfigured";
     primaryProvider: string;
     fallbackProviders: string[];
     configuredProviders: string[];

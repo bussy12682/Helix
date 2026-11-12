@@ -296,7 +296,15 @@ function Settings() {
                 <div>
                   <dt className="text-xs text-muted-foreground">AI mode</dt>
                   <dd>
-                    <StatusPill tone={health.ai?.mode === "live" ? "done" : "queued"}>
+                    <StatusPill
+                      tone={
+                        health.ai?.mode === "live"
+                          ? "done"
+                          : health.ai?.mode === "mock"
+                            ? "working"
+                            : "queued"
+                      }
+                    >
                       {health.ai?.mode ?? "unknown"}
                     </StatusPill>
                   </dd>
@@ -310,7 +318,7 @@ function Settings() {
                   <dd>{health.ai?.fallbackProviders.join(", ") || "none"}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Providers with credentials</dt>
+                  <dt className="text-xs text-muted-foreground">Configured providers</dt>
                   <dd>{health.ai?.configuredProviders.join(", ") || "none"}</dd>
                 </div>
                 <div>

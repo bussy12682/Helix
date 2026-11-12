@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { loadConfig } from "../config.js";
 import { createDatabaseFoundation } from "../database.js";
 import { createMemoryStore } from "../storage.js";
+import { createApp } from "../app.js";
 
 test("config includes database settings for the Phase 0 foundation", () => {
   const config = loadConfig({
@@ -51,6 +52,13 @@ test("database foundation reports an unreachable PostgreSQL server honestly", as
   assert.equal(state.safeFallbackEnabled, false);
   assert.equal(state.status, "postgres-unreachable");
   assert.ok(state.error.length > 0);
+});
+
+test("application rejects unsupported database URLs instead of silently using file storage", () => {
+  assert.throws(
+    () => createApp({ env: { DATABASE_URL: "mysql://localhost:3306/helix" } }),
+    /DATABASE_URL must use postgres:\/\/ or postgresql:\/\//,
+  );
 });
 
 test(

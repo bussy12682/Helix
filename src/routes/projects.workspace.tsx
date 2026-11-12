@@ -110,6 +110,7 @@ function Workspace() {
   const [pipelineRuns, setPipelineRuns] = useState<PipelineRun[]>([]);
   const [startingPipeline, setStartingPipeline] = useState(false);
   const [memory, setMemory] = useState<ProjectContext | null>(null);
+  const [pipelineError, setPipelineError] = useState("");
   const [previewRevision, setPreviewRevision] = useState(0);
   const chunkId = useRef(0);
   const terminalEnd = useRef<HTMLDivElement>(null);
@@ -167,8 +168,13 @@ function Workspace() {
         ]);
         setPipelineRuns(runs.runs);
         setMemory(context);
-      } catch {
-        // Autonomous runs and memory are optional panels; ignore transient failures.
+        setPipelineError("");
+      } catch (requestError) {
+        setPipelineError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Could not load autonomous run history and project memory",
+        );
       }
     },
     [tokenOrRedirect],
@@ -227,12 +233,25 @@ function Workspace() {
     setVerification(null);
     setPipelineRuns([]);
     setMemory(null);
+    setPipelineError("");
     Promise.all([
       getProject(projectId, token),
       listWorkspaceFiles(projectId, token),
       listExecutionJobs(projectId, token),
-      listAutonomousPipelineRuns(projectId, token).catch(() => ({ runs: [] as PipelineRun[] })),
-      getProjectContext(projectId, token).catch(() => null),
+      listAutonomousPipelineRuns(projectId, token).catch((requestError) => {
+        setPipelineError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Could not load autonomous run history",
+        );
+        return { runs: [] as PipelineRun[] };
+      }),
+      getProjectContext(projectId, token).catch((requestError) => {
+        setPipelineError(
+          requestError instanceof Error ? requestError.message : "Could not load project memory",
+        );
+        return null;
+      }),
     ])
       .then(async ([projectData, fileData, executionData, runData, contextData]) => {
         setProject(projectData);
@@ -1028,6 +1047,15 @@ function Workspace() {
                   provider repair with real rerun verification.
                 </span>
               </div>
+
+              {pipelineError ? (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+                >
+                  Could not refresh autonomous run history or project memory: {pipelineError}
+                </p>
+              ) : null}
 
               {!pipelineRuns.length ? (
                 <p className="p-4 text-sm text-muted-foreground">

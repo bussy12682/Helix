@@ -526,7 +526,7 @@ export class ExecutionService extends EventEmitter {
         `--cpu=${Math.ceil(job.timeoutMs / 1000)}`,
         "--as=4294967296",
         "--nofile=256",
-        "--nproc=64",
+        "--nproc=128",
         "--fsize=16777216",
         "--",
         this.bwrapPath,

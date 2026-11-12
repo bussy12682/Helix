@@ -115,9 +115,14 @@ export function createApp(overrides = {}) {
   ) {
     throw new Error("JWT_SECRET must be set to a strong random value in production.");
   }
+  if (!overrides.store && config.databaseUrl && !/^postgres(ql)?:\/\//i.test(config.databaseUrl)) {
+    throw new Error(
+      "DATABASE_URL must use postgres:// or postgresql://. Leave it empty to use the local JSON file store.",
+    );
+  }
   const store =
     overrides.store ??
-    (config.databaseUrl && /^postgres(ql)?:\/\//i.test(config.databaseUrl)
+    (config.databaseUrl
       ? createPostgresStore({
           connectionString: config.databaseUrl,
           poolSize: config.databasePoolSize ?? 10,

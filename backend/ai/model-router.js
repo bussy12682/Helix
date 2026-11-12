@@ -100,11 +100,12 @@ export class ModelRouter {
    */
   getStatus() {
     const chain = [this.defaultProvider, ...this.fallbackProviders];
+    const configuredProviders = chain.filter((provider) => this.hasUsableKey(provider));
     return {
-      mode: this.mockMode ? "mock" : "live",
+      mode: this.mockMode ? "mock" : configuredProviders.length ? "live" : "unconfigured",
       primaryProvider: this.defaultProvider,
       fallbackProviders: this.fallbackProviders,
-      configuredProviders: chain.filter((p) => this.hasUsableKey(p)),
+      configuredProviders,
       mockFallbackAllowed: this.allowMockFallback,
     };
   }

@@ -25,7 +25,7 @@ Rather than relying on isolated chatbots or monolithic prompts, HELIX operates a
   - **Quick-Fill Helpers**: 1-click test credential generation on both login and signup.
   - **Instant Email Verification**: Auto-detects tokens in query parameters with 1-click verification.
 
-- 🧪 **Comprehensive End-to-End Test Suite (54/54 Passing)**:
+- 🧪 **End-to-End Test Coverage**:
   - Added [`backend/tests/real-project-creation.test.js`](backend/tests/real-project-creation.test.js) validating the entire lifecycle: registration $\rightarrow$ verification $\rightarrow$ login $\rightarrow$ demo access $\rightarrow$ real project creation $\rightarrow$ 9-agent DAG workflow $\rightarrow$ human architecture approval $\rightarrow$ human release approval $\rightarrow$ full office state, artifacts, and traces inspection.
 
 ---
@@ -75,8 +75,10 @@ backend/
 │   └── index.js              # Central AI subsystem factory
 ├── app.js                    # HTTP dispatcher & API endpoints
 ├── config.js                 # Environment & model configuration loader
-├── storage.js                # State persistence engine
-└── tests/                    # 54 automated unit, integration, HTTP/SSE & benchmark tests
+├── storage.js                # JSON file state persistence
+├── storage-postgres.js       # PostgreSQL state persistence
+├── execution-service.js      # Isolated workspace command execution
+└── tests/                    # Backend unit, integration, HTTP/SSE & execution tests
 ```
 
 ---
@@ -85,13 +87,15 @@ backend/
 
 ### 1. Prerequisites
 
-- **Node.js** (v20+ recommended)
-- **npm**
+- **Node.js 22+** and npm
+- **Linux with `bwrap` and `/usr/bin/prlimit`** for sandboxed execution and
+  previews. On native Windows, the API can run without these but reports
+  execution as unavailable; WSL can provide the required Linux runtime.
 
 ### 2. Install Dependencies
 
 ```sh
-npm install
+npm ci
 ```
 
 ### 3. Configure Environment
@@ -108,15 +112,16 @@ Key environment variables:
 NODE_ENV=development
 APP_PORT=3001
 APP_NAME=HELIX
-BASE_URL=http://localhost:5173
+BASE_URL=http://localhost:8080
 JWT_SECRET=change-me-to-a-secure-random-string
 HELIX_STORAGE_PATH=.data/helix-state.json
 EMAIL_PROVIDER=demo
 
-# AI Provider Configuration (optional; defaults to offline mock mode if unconfigured)
-AI_PROVIDER=google                     # 'google', 'openai', 'xai', or 'ollama'
-GOOGLE_AI_API_KEY=your-gemini-api-key
-AI_MODEL=gemini-2.5-flash
+# AI is optional. Add a real provider credential before selecting a provider.
+# With no credentials, AI routes report that providers are unconfigured.
+# AI_PROVIDER=google
+# GOOGLE_AI_API_KEY=your-gemini-api-key
+# AI_MODEL=gemini-3.6-flash
 # OLLAMA_BASE_URL=http://localhost:11434
 ```
 
@@ -125,7 +130,7 @@ AI_MODEL=gemini-2.5-flash
 Start the backend API server:
 
 ```sh
-node backend/index.js
+npm run start:api
 ```
 
 In a separate terminal, start the frontend development server:
@@ -134,13 +139,17 @@ In a separate terminal, start the frontend development server:
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open `http://localhost:8080` in your browser. The API listens at
+`http://localhost:3001`; check `http://localhost:3001/api/v1/health` for storage,
+provider, and sandbox status.
 
 ---
 
 ## Testing & Evaluation
 
-HELIX includes an automated test and benchmark suite covering contracts, schemas, ModelRouter, DAG orchestrator execution, human approval gates, and end-to-end multi-agent evaluation:
+HELIX includes an automated test suite covering contracts, schemas, provider
+routing, DAG orchestration, approval gates, HTTP/SSE APIs, persistence, and
+sandboxed workspace execution:
 
 ```sh
 npm test            # node --test backend/tests/*.test.js
@@ -149,6 +158,12 @@ npm run typecheck   # tsc --noEmit
 npm run build
 npm run verify:providers   # real completion call per configured AI provider
 ```
+
+The backend execution tests require Linux, `bwrap`, `/usr/bin/prlimit`, and
+Node/npm available on the sandbox PATH. PostgreSQL integration tests run only
+when `HELIX_PG_TEST_URL` points to a test database. Provider verification calls
+real configured services; providers without credentials or a reachable Ollama
+instance are skipped.
 
 ### Test Suite Highlights
 
