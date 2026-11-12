@@ -88,6 +88,7 @@ test("with no provider configured, mock is only used when explicitly allowed", a
     strict.complete({ agentRole: AGENT_ROLES.QA_ENGINEER, messages }),
     (err) => err.code === "AI_NOT_CONFIGURED",
   );
+  assert.equal(strict.getStatus().mode, "unconfigured");
 
   const lenient = new ModelRouter({
     aiProvider: "openai",
@@ -98,6 +99,7 @@ test("with no provider configured, mock is only used when explicitly allowed", a
   const res = await lenient.complete({ agentRole: AGENT_ROLES.QA_ENGINEER, messages });
   assert.equal(res.provider, "mock");
   assert.equal(lenient.getStatus().configuredProviders.length, 0);
+  assert.equal(lenient.getStatus().mode, "unconfigured");
 });
 
 test("streams token deltas from an SSE completion response", async () => {
